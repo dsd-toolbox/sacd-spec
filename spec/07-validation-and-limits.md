@@ -247,3 +247,12 @@ A survey of 110 commercial discs (made while writing an existing reader) found a
 to 41 sectors, at most 0.6 frames per audio sector, titles under 100 bytes, and no track ending
 after its area's play time. The bounds above are far outside that envelope, so they never
 affect a real disc.
+
+## 7.10 Text rewrite refusal codes (optional extension)
+
+A reader that implements specification 9 (rewriting descriptive text in place) refuses invalid
+or unsupported rewrites using the codes of [09-text-rewrite.md](09-text-rewrite.md), section
+9.10: `sector-format-unsupported`, `toc-copies-differ`, `text-target-invalid`,
+`text-container-missing`, `text-layout-unsupported`, `text-unrepresentable-character`, and
+`text-does-not-fit`. These codes are writer refusal codes; they are not part of the reader
+diagnostic codes of 7.7.
