@@ -31,6 +31,7 @@ what crossed the wall.
 | [DSDIFF] | Philips, *Direct Stream Digital Interchange File Format, DSDIFF*, https://dsd-guide.com/sites/default/files/white-papers/DSDIFF_1.5_Spec.pdf | version 1.5, 2004-04-27, accessed 2026-10-31 | public document, all rights reserved; facts restated, no text or table copied | basis of specification 8, 8.4 |
 | [ID3] | M. Nilsson, *ID3 tag version 2.4.0* (main structure and native frames), https://github.com/id3/ID3v2.4 | 1 November 2000, accessed 2026-10-31 | free to copy and to derive explanations from, with a reference | basis of specification 8, 8.3 |
 | [ID3v2.3] | M. Nilsson, *ID3 tag version 2.3.0* (informal standard), https://id3.org/id3v2.3.0 | 3 February 1999, accessed 2026-11-01 | public document; header layout restated, no text copied | the header check of specification 8, 8.2.6 item 4 |
+| [ECMA-267] | Ecma International, *120 mm DVD - Read-Only Disk* (ISO/IEC 16448), section 13.1 (Data Frame, ID/IED/EDC), https://www.ecma-international.org/publications-and-standards/standards/ecma-267/ | 3rd edition, April 2001, accessed 2026-12-20 | public standard; structural facts and polynomial restated | informative raw-2064 EDC note and raw-2054 IED scope in specification 9, 9.2 |
 | mutagen, FFmpeg | mutagen 1.48.1 (Python) and the `ffmpeg` command-line program, used as black boxes | as installed, 2026-10-31 | GPL-2.0-or-later; LGPL/GPL | checking that files written by the rules of specification 8 parse and decode; no source read |
 | Python | Python 3 standard library codec behaviour (`latin-1`, `shift_jisx0213`, `euc_kr`, `gb2312`, `big5`, `str.isspace`) | 3.14 | PSF | exact character-set behaviour of specification 2, 2.6 |
 
@@ -225,6 +226,23 @@ DSDIFF with plain DSD, and as DSDIFF with DST frames, CRCs, an index and markers
 every header field and every tag frame as written, and `ffmpeg` decoded all four files of each
 track to identical audio. The program that wrote them is not committed.
 
+### spec/09-text-rewrite.md
+
+Written new in answer to issue #57 (requested by the issue text of `scarletbook-rs#526`;
+`scarletbook-rs` source code was not read). Consulted: specifications 0, 1, 2, 3 and 7 of this
+repository; the normative character-set tables in `spec/charsets/set{3,4,5,6}-*.txt` (checked
+to confirm zero single-in-lead overlap, zero bytes below `0x20` in two-byte sequences, the 25
+two-code-point entries of set 3, and the 4 duplicate targets of set 6); `corpus/images/full-text.iso`
+and the other valid corpus images (to check observed minimum text offsets and unused gap
+bytes); pysacd's synthetic image generator `tests/sacdgen.py` at commit `56050e4` (to confirm
+the 4-byte alignment, `SACDText` offset start 64, area text offset start 256, and `SACDTTxt`
+offset start 520 written on generated discs; no pysacd reader/library implementation was
+consulted); and [ECMA-267] section 13.1 for the informative raw-2064 Data Frame EDC
+polynomial and the scope of the raw-2054 2-byte IED. All conservative choices (refusing
+differing copies, refusing raw-2064, refusing unrepresentable characters and control codes
+below `U+0020`, preserving text channels after the first byte-for-byte, fixed storage limits,
+deduplication, and 4-byte alignment) were decided for this specification.
+
 ### corpus/
 
 - Images: built with P-GEN (its disc builder, its raw-layout re-packer and its 95-image
@@ -262,6 +280,14 @@ track to identical audio. The program that wrote them is not committed.
     agree everywhere except the two ranges containing the rule-17 frame of
     `dst-code-all-ones`.
 - The generator scripts are kept outside this repository.
+- Text-rewrite corpus (`corpus/rewrite-manifest.json`, 17 cases): added in answer to issue
+  #57. 15 cases reuse existing synthetic images in `corpus/images/`; 2 new synthetic images
+  (`rewrite-multichannel-text.iso` and `rewrite-master-copies-differ.iso`) were generated
+  with pysacd's `tests/sacdgen.py` at commit `56050e4`. All expected outcomes and SHA-256
+  hashes were computed by a standalone Python checker written strictly from specification 9
+  and the normative tables in `spec/charsets/`, and cross-checked by decoding every rewritten
+  image's edited items and verifying all bytes outside modified logical sectors remained
+  identical. The generator and checker scripts are kept outside this repository.
 
 ### benchmarks/README.md
 
@@ -311,6 +337,19 @@ readers agree, but the choice may not match the Scarletbook standard, which was 
 10. **DST at rates above DSD64** is described only informatively.
 11. **PS3 protocol** has been tested only against a simulator, not real hardware.
 12. **Master TOC copies** at LSN 520 and 530 are not used, even when LSN 510 is damaged.
+13. **Raw-2064 EDC** (specification 9, 9.2): [ECMA-267] defines the 4-byte Data Frame EDC
+    over bytes `[0, 2060)` with generator polynomial `x^32 + x^31 + x^4 + 1`, but this has not
+    been verified against real raw-2064 SACD disc images. Specification 9 therefore refuses
+    raw-2064 rewrites rather than assuming the polynomial or leaving stale EDC bytes.
+14. **Raw-2054 prefix** (specification 9, 9.2): by [ECMA-267] section 13.1, the 2-byte IED
+    protects only the 4-byte ID field, not the 2048-byte user data. This has not been checked
+    against a survey of commercial raw-2054 SACD images; if any image stores a user-data
+    checksum in bytes `[0, 6)`, rewriting user data would leave it stale.
+15. **Compact or multi-sector text layouts** (specification 9, 9.3 to 9.4): specification 9
+    conservatively refuses images with non-zero bytes in `[48, 64)` of `SACDText` or
+    `[152, 256)` of area TOC sector 0 outside referenced strings, images with `SACDTTxt`
+    offsets below `520` (even when `track count < 255`), and multi-sector `SACDTTxt`
+    structures. Real commercial discs may use any of those layouts.
 
 ## Wall review
 

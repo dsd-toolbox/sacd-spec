@@ -24,6 +24,7 @@ any SACD code can write a correct reader from this repository alone.
 | [spec/06-ps3-protocol.md](spec/06-ps3-protocol.md) | the PS3 SACD Ripper network protocol (optional) |
 | [spec/07-validation-and-limits.md](spec/07-validation-and-limits.md) | every limit and check, the required behaviour, diagnostic codes |
 | [spec/08-output-containers.md](spec/08-output-containers.md) | writing tracks and frame ranges as DSF (with ID3v2 tags, optionally gapless) and DSDIFF files (optional) |
+| [spec/09-text-rewrite.md](spec/09-text-rewrite.md) | rewriting descriptive text in place, with copy checks, packing, charset encoding and limits (optional) |
 | [spec/charsets/](spec/charsets/) | normative mapping tables for the CJK character sets of specification 2 |
 | [corpus/](corpus/README.md) | synthetic images, `manifest.json` with expected TOCs and decoded-audio hashes |
 | [benchmarks/](benchmarks/README.md) | how readers are compared for speed: the benchmark program's interface, method, baseline, targets and results (informative) |
@@ -38,7 +39,8 @@ You need git and about 190 MB of disk space (the corpus images are about 180 MB)
    disc's TOC and its plain DSD audio. Specification 5 is needed to decode DST frames, which any
    area can contain (the audio sectors, not the area TOC, say whether a frame is DST-coded), and
    6 only for reading from a PS3. Specification 7 collects every check in one place.
-   Specification 8 is needed only to write DSF or DSDIFF files.
+   Specification 8 is needed only to write DSF or DSDIFF files, and 9 only to rewrite
+   descriptive text in place.
 3. Look at what a reader must produce for each test image:
    `python3 -m json.tool corpus/manifest.json | less`. Each case names its image in `corpus/images/` and gives the
    expected TOC, warnings and audio hashes, or the error that rejects the image.
