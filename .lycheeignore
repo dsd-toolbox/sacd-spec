@@ -1,3 +1,5 @@
 
 # id3.org answers 500 intermittently (20 Dec 2026); the reference is still correct
 ^https://id3\.org/
+# ecma-international.org times out from CI runners (20 Dec 2026); the reference is still correct
+^https://www\.ecma-international\.org/
