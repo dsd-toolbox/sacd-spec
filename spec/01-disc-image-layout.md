@@ -48,9 +48,14 @@ For an image of `L` bytes in a format with stored sector size `P` and data offse
    succeed (item 3), returns no data, and is treated everywhere as a read of sectors that are
    missing. This holds for a reader that detects the format (1.4), reads the master TOC
    (specification 2, 2.2 item 1), compares copies (1.5.1 item 3), recovers (1.5.3) and reads
-   area TOCs (specification 3, 3.2). A reader MAY also give its caller the underlying error
-   next to the outcome these specifications define, but the outcome, and the code compared
-   with the corpus, is the one for missing sectors. An image file cannot hold an I/O error, so
+   area TOCs (specification 3, 3.2). A recovering reader
+   decides whether to go on to a copy as for missing sectors. Because an I/O error can be
+   temporary (a network share, a loose drive), a reader that rejects the image in the end,
+   when at least one of the reads that led there failed with an I/O error, MUST let its caller
+   see that: it returns the I/O error itself, or the code of 7.7.1 that missing sectors give
+   with the I/O error attached, so that the result can be told apart from an image that
+   lacks the sectors. A reader that does not recover MAY stop at the first I/O error and
+   return it, and need not map it to a code. An image file cannot hold an I/O error, so
    the corpus has no case for it. A reader is tested by making reads fail itself, as the
    recovering corpus cases say (`corpus/README.md`).
 
