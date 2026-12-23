@@ -42,6 +42,17 @@ For an image of `L` bytes in a format with stored sector size `P` and data offse
    reader MUST NOT return the sectors that do exist from a read that fails.
 4. LSNs read from an image are `u32` values. Any LSN, and any LSN plus a count, can exceed
    `N`; such reads fail as item 3 says. A reader MUST NOT wrap LSN arithmetic.
+5. **I/O errors.** A read from a medium can also fail because the medium or the operating
+   system reports an error (an **I/O error**) for sectors that exist. The specifications make
+   no difference between the two: a read that fails with an I/O error is a read that does not
+   succeed (item 3), returns no data, and is treated everywhere as a read of sectors that are
+   missing. This holds for a reader that detects the format (1.4), reads the master TOC
+   (specification 2, 2.2 item 1), compares copies (1.5.1 item 3), recovers (1.5.3) and reads
+   area TOCs (specification 3, 3.2). A reader MAY also give its caller the underlying error
+   next to the outcome these specifications define, but the outcome, and the code compared
+   with the corpus, is the one for missing sectors. An image file cannot hold an I/O error, so
+   the corpus has no case for it. A reader is tested by making reads fail itself, as the
+   recovering corpus cases say (`corpus/README.md`).
 
 ## 1.4 Format detection
 
@@ -51,7 +62,8 @@ the format by looking for that signature:
 1. For each candidate in this order: plain (`P = 2048`, `D = 0`), raw-2064 (`P = 2064`,
    `D = 12`), raw-2054 (`P = 2054`, `D = 6`):
    - take the 8 image bytes starting at byte position `510 x P + D`;
-   - if all 8 bytes exist and equal `SACDMTOC`, the image has this format; stop.
+   - if all 8 bytes exist and equal `SACDMTOC`, the image has this format; stop. Bytes whose
+     read fails with an I/O error (1.3 item 5) do not exist; the candidate does not match.
 2. If no candidate matches, **reject the image** with error `not-scarletbook`.
 3. The order is normative. An image that matches more than one candidate has the first
    matching format.
@@ -116,7 +128,7 @@ reader**. It changes nothing for a disc whose first copies are usable: for that 
 outcome, value and warning is the one the other sections give.
 
 1. **Usable master copy.** A copy of the master TOC at LSN 510, 520 or 530 is **usable** when
-   its 10 sectors can be read as one read, its first 8 bytes are `SACDMTOC`, and its version
+   its 10 sectors can be read as one read (a read that fails with an I/O error cannot, 1.3 item 5), its first 8 bytes are `SACDMTOC`, and its version
    major number is 0 or 1 (specification 2, 2.2 items 1 to 3). Nothing else is part of this
    test. In particular, a copy whose area pointers or text are damaged is usable, and is read
    as it stands.
@@ -131,7 +143,9 @@ outcome, value and warning is the one the other sections give.
    with the LSN of that copy, once per image. `master-toc-copies-differ` is not reported for
    that image (1.5.1 item 3).
 5. **No usable copy.** The image is rejected with the error the copy at LSN 510 gives without
-   this section.
+   this section. When a read at LSN 510 failed with an I/O error, that error is the one a
+   missing sector gives: `not-scarletbook` if no signature was found in any detection step,
+   else `master-toc-truncated` (specification 2, 2.2 item 1).
 6. **Area TOCs.** The matching rule for TOC-1 and TOC-2 is specification 3, 3.2.1. A
    recovering reader applies both rules.
 7. This section applies to image files. It does not change specification 6 (reading over the

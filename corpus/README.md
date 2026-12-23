@@ -282,6 +282,14 @@ A recovering reader is compared with both manifests. Case `master-toc1-garbage-t
 both; for a recovering reader the entry here replaces the one in `manifest.json`. No other case
 of `manifest.json` has a different outcome with recovery.
 
+An I/O error (specification 1, 1.3 item 5) cannot be stored in an image file, so no case holds
+one. A recovering reader is tested with a reader that makes chosen reads fail: failing every
+read of LSN 510 to 519 on `full-text` must give the entry of `recovery-master-copy-2`, failing
+LSN 510 to 529 that of `recovery-master-copy-3`, and failing LSN 510 to 539 that of
+`recovery-master-none` (`not-scarletbook`). If only the 10-sector reads of the three copies
+fail, and the 8 signature bytes at LSN 510 still read, the image is rejected with
+`master-toc-truncated`; for the first two cases the entries are the same as above.
+
 There are 7 cases. 6 use new images, each an image of `images/` (named in `made_from`) with
 the bytes named in `purpose` changed; 1 reuses an existing image. The keys are those of
 `manifest.json`, with two additions: `made_from`, and `lsn` in a warning, the LSN reported
