@@ -72,7 +72,7 @@ prevails over the summary tables here. The section references say where each rul
 | Invalid byte sequences in text | none | replaced by U+FFFD | | 2.6.3 |
 | Code points below U+0020 in text | none | replaced by U+0020 | | 2.6.4 |
 | `SACD_Man` at LSN 519 | present | absent | `manufacturer-missing` (warn) | 2.7 |
-| Master TOC copies at 520 and 530 | identical to 510 | not used | | 1.5.1 |
+| Master TOC copies at 520 and 530 | identical to 510 | not used, except by a recovering reader when LSN 510 to 519 cannot be used | `master-toc-copy-used` (warn), when used | 1.5.1, 1.5.3 |
 | Area slots | at least one yields an area | none | `no-audio-areas` (reject) | 3.1 |
 
 ## 7.3 Area TOC
@@ -86,7 +86,7 @@ prevails over the summary tables here. The section references say where each rul
 | TOC-2 sectors (if LSN non-zero) | all exist | any missing | `area-toc2-unreadable` (warn) | 3.2 |
 | TOC-1 and TOC-2 content | identical | different | `area-toc-copies-differ` (warn; use TOC-1) | 3.2 |
 | Both copies | at least one readable | none | `area-toc-unreadable` (skip the area) | 3.2 |
-| Area signature | `TWOCHTOC` or `MULCHTOC` | anything else | `area-signature-invalid` (skip the area) | 3.3 |
+| Area signature | `TWOCHTOC` or `MULCHTOC` | anything else | `area-signature-invalid` (skip the area); a recovering reader uses a valid TOC-2 instead, with `area-toc2-used` (warn) | 3.3, 3.2.1 |
 | Area kind versus slot | any combination | | | 3.1 |
 | Area version | any | not validated | | 3.3 |
 | Sample frequency code | 4 | others reported; audio still DSD64 | `sample-frequency-unknown` (SHOULD warn) | 3.4.2 |
@@ -201,6 +201,8 @@ reported, because processing of the area stops there.
 | `audio-sector-malformed` | slot, LSN | (SHOULD) a malformed audio sector | 4.4.5 |
 | `master-toc-copies-differ` | | (MAY) a master TOC copy at LSN 520 or 530 that can be read in full (one read of 10 sectors) differs from LSN 510 to 519 in any of its 20 480 bytes; reported at most once (a copy that cannot be read is not compared) | 1.5.1 |
 | `sample-frequency-unknown` | slot | (SHOULD) sample frequency code other than 4 | 3.4.2 |
+| `master-toc-copy-used` | LSN (520 or 530) | (recovering reader) the master TOC was read from a copy because LSN 510 to 519 cannot be used; once per image | 1.5.3 |
+| `area-toc2-used` | slot | (recovering reader) TOC-2 was used because TOC-1 was read and has no valid signature | 3.2.1 |
 
 The track reported with a warning is the track **number** (1 to the track count, specification
 3, 3.9.1). A warning of a given code is reported at least once per (slot, track) it applies to. A reader
@@ -213,7 +215,8 @@ for conditions these tables do not list MUST use other codes. The corpus therefo
 (code, slot, track) triples a reader reports from 7.7.2 and 7.7.3, other than the optional
 `audio-sector-malformed`, `master-toc-copies-differ` and `sample-frequency-unknown`, for
 equality with the expected set. For a rejected image only the
-error code of 7.7.1 is compared.
+error code of 7.7.1 is compared. A recovering reader (specification 1, 1.5.3) is compared
+with `corpus/recovery-manifest.json` as well, and its two codes are part of the compared set there.
 
 ### 7.7.4 Per-track outcomes
 

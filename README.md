@@ -26,12 +26,12 @@ any SACD code can write a correct reader from this repository alone.
 | [spec/08-output-containers.md](spec/08-output-containers.md) | writing tracks and frame ranges as DSF (with ID3v2 tags, optionally gapless) and DSDIFF files (optional) |
 | [spec/09-text-rewrite.md](spec/09-text-rewrite.md) | rewriting descriptive text in place, with copy checks, packing, charset encoding and limits (optional) |
 | [spec/charsets/](spec/charsets/) | normative mapping tables for the CJK character sets of specification 2 |
-| [corpus/](corpus/README.md) | synthetic images, `manifest.json` with expected TOCs and decoded-audio hashes |
+| [corpus/](corpus/README.md) | synthetic images, `manifest.json` with expected TOCs and decoded-audio hashes, and manifests for the optional parts |
 | [benchmarks/](benchmarks/README.md) | how readers are compared for speed: the benchmark program's interface, method, baseline, targets and results (informative) |
 
 ## Quick start
 
-You need git and about 190 MB of disk space (the corpus images are about 180 MB); the corpus check uses Python 3.
+You need git and about 210 MB of disk space (the corpus images are about 196 MB); the corpus check uses Python 3.
 
 1. Get the specifications and the corpus: `git clone https://github.com/aclater/sacd-spec.git`,
    then `cd sacd-spec`.

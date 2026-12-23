@@ -71,6 +71,10 @@ formula from P-TOC.
 - 1.5 (disc layout, master TOC copies at 520 and 530): P-GEN (writes three copies), P-TOC
   (reads LSN 510 only). 1.5.1 item 3 (what a master TOC copy comparison compares, reported once)
   was decided for this specification in answer to issue #4; pysacd does not compare the copies.
+- 1.5.3 (recovery from an unusable copy, optional) was decided for this specification, with 3.2.1
+  of specification 3 and the two codes in 7.7.3. It follows from 1.5.1 (three copies meant to be
+  identical) and 3.2 (TOC-2 as the backup of TOC-1). No source outside this repository was
+  consulted for it.
 - 1.6 (largest disc): P-REMOTE comment on dual-layer sizes.
 
 ### spec/02-master-toc-and-text.md
@@ -280,6 +284,12 @@ deduplication, and 4-byte alignment) were decided for this specification.
     agree everywhere except the two ranges containing the rule-17 frame of
     `dst-code-all-ones`.
 - The generator scripts are kept outside this repository.
+- Recovery corpus (`corpus/recovery-manifest.json`, 7 cases): 6 new images, each made from an
+  existing image by setting the named bytes of its master TOC copies; 1 case reuses an existing
+  image. Expected values are those of the image it was made from, in `manifest.json`, because the
+  copies are identical there; for the reused image, the stereo area is that of `hostile-base`,
+  whose TOC-1 is byte for byte this image's TOC-2. The outcomes were checked with a checker
+  written from specifications 1 to 3. The scripts are kept outside this repository.
 - Text-rewrite corpus (`corpus/rewrite-manifest.json`, 17 cases): added in answer to issue
   #57. 15 cases reuse existing synthetic images in `corpus/images/`; 2 new synthetic images
   (`rewrite-multichannel-text.iso` and `rewrite-master-copies-differ.iso`) were generated

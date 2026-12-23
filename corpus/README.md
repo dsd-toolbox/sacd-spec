@@ -17,6 +17,7 @@ The corpus is dedicated to the public domain under CC0 1.0 (see [LICENSE](LICENS
 |---|---|
 | `manifest.json` | one entry per reader case (schema below) |
 | `rewrite-manifest.json` | one entry per text-rewrite case for [specification 9](../spec/09-text-rewrite.md) (schema below) |
+| `recovery-manifest.json` | one entry per case for a recovering reader, [specification 1](../spec/01-disc-image-layout.md), 1.5.3 (below) |
 | `images/<id>.iso` | the input image of case `<id>`, uncompressed |
 
 There are two categories:
@@ -268,8 +269,24 @@ authority for them:
 
 ## Size
 
-About 186 MB (177 MiB) uncompressed, 136 files of 1.0 to 2.0 MB. Most of each image is the 510 empty
+About 196 MB (187 MiB) uncompressed, 144 files of 1.0 to 2.0 MB. Most of each image is the 510 empty
 sectors before the master TOC, which compress well, so the repository stays far smaller.
+
+## Recovery manifest (`recovery-manifest.json`)
+
+`recovery-manifest.json` tests the optional recovery of specification 1, 1.5.3, and
+specification 3, 3.2.1. A reader that does not recover ignores it: `manifest.json` is unchanged
+and stays complete for it.
+
+A recovering reader is compared with both manifests. Case `master-toc1-garbage-toc2-ok` is in
+both; for a recovering reader the entry here replaces the one in `manifest.json`. No other case
+of `manifest.json` has a different outcome with recovery.
+
+There are 7 cases. 6 use new images, each an image of `images/` (named in `made_from`) with
+the bytes named in `purpose` changed; 1 reuses an existing image. The keys are those of
+`manifest.json`, with two additions: `made_from`, and `lsn` in a warning, the LSN reported
+with `master-toc-copy-used`. The comparison is that of "How to check a reader", with `lsn` part
+of the warning.
 
 ## Text rewrite manifest (`rewrite-manifest.json`)
 
