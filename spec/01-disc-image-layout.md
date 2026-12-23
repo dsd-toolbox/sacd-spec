@@ -150,7 +150,8 @@ outcome, value and warning is the one the other sections give.
 5. **No usable copy.** The image is rejected with the error the copy at LSN 510 gives without
    this section. When a read at LSN 510 failed with an I/O error, that error is the one a
    missing sector gives: `not-scarletbook` if no signature was found in any detection step,
-   else `master-toc-truncated` (specification 2, 2.2 item 1).
+   else `master-toc-truncated` (specification 2, 2.2 item 1). If a read failed with an I/O error,
+   the rejection also keeps that error visible to the caller (1.3 item 5).
 6. **Area TOCs.** The matching rule for TOC-1 and TOC-2 is specification 3, 3.2.1. A
    recovering reader applies both rules.
 7. This section applies to image files. It does not change specification 6 (reading over the
