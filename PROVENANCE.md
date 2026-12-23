@@ -290,6 +290,11 @@ deduplication, and 4-byte alignment) were decided for this specification.
   copies are identical there; for the reused image, the stereo area is that of `hostile-base`,
   whose TOC-1 is byte for byte this image's TOC-2. The outcomes were checked with a checker
   written from specifications 1 to 3. The scripts are kept outside this repository.
+- Specification 1, 1.3 item 5 (I/O errors) and the matching sentences in 1.4, 1.5.3 and
+  `corpus/README.md` were written in answer to issue #63, from the existing sections 1.3, 1.4,
+  1.5.1, 1.5.3, 3.2, 3.2.1 and 7.7.3 and the recovery manifest only. No implementation was
+  consulted. The rule that a final rejection after an I/O error keeps the error visible to the
+  caller was decided in the review of this pull request by the project's coordinating agent, on the grounds given in the text. No image was added: an I/O error cannot be stored in an image file.
 - Text-rewrite corpus (`corpus/rewrite-manifest.json`, 17 cases): added in answer to issue
   #57. 15 cases reuse existing synthetic images in `corpus/images/`; 2 new synthetic images
   (`rewrite-multichannel-text.iso` and `rewrite-master-copies-differ.iso`) were generated
