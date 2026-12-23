@@ -55,8 +55,25 @@ For a used slot with TOC size `T` sectors, TOC-1 LSN `A` and TOC-2 LSN `B`:
    LSN it was read from (`A` or `B`); readers report it.
 6. Only readability selects the copy. If TOC-1 is readable but invalid (for example its
    signature is wrong), the area is skipped as 3.3 says; the reader MUST NOT fall back to
-   TOC-2 in that case.
+   TOC-2 in that case, except as 3.2.1 allows.
 7. The value at offset 10 of the area TOC (3.3) is not used to size the read.
+
+### 3.2.1 Recovery from an unusable TOC-1 (optional)
+
+A recovering reader (specification 1, 1.5.3) also applies this rule:
+
+1. If TOC-1 was read, its signature is not one of the two of 3.3, TOC-2 was read, and the
+   signature of TOC-2 is one of the two, the reader uses TOC-2 as the buffer `Z`.
+2. It MUST then warn `area-toc2-used` with the slot. `area-toc-copies-differ` is reported as 3.2
+   item 4 says. `area-signature-invalid` is not reported, because the area is not skipped for
+   its signature.
+3. Only the signature decides. If TOC-1 has a valid signature, the reader uses TOC-1, whatever
+   the later checks of 3.3 to 3.9 find in it.
+4. If TOC-2 is not set, cannot be read, or has no valid signature either, 3.3 item 1 applies to
+   TOC-1 as for any other reader.
+
+The case in which TOC-1 cannot be read is not part of this rule: 3.2 already has every reader
+use TOC-2 then.
 
 ## 3.3 Area TOC header
 

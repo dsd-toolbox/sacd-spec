@@ -80,7 +80,8 @@ these specifications.
    identical.
 2. A reader MUST read the master TOC from LSN 510. Its outcome (accepted, rejected, and every
    value) MUST be exactly what LSN 510 to 519 yield. A reader MAY compare the copies and warn
-   `master-toc-copies-differ` when they differ, but MUST NOT substitute a copy for LSN 510.
+   `master-toc-copies-differ` when they differ, but MUST NOT substitute a copy for LSN 510,
+   except as 1.5.3 allows when LSN 510 to 519 cannot be used.
 3. A reader that compares the copies does so as follows. Each copy at LSN 520 and 530 is read
    as one read of 10 sectors (1.3), like LSN 510 (specification 2, 2.2 item 1); a copy whose
    read fails is not compared and causes no warning. A copy that is read **differs** when any
@@ -107,6 +108,35 @@ these specifications.
    specifications define the result of every such case; no structure is required to be at
    any particular LSN except the master TOC.
 
+### 1.5.3 Recovery from an unusable copy (optional)
+
+A disc whose first copy of a TOC is damaged can still hold an intact one. A reader MAY read such
+a disc from the intact copy, as this section says. A reader that does so is a **recovering
+reader**. It changes nothing for a disc whose first copies are usable: for that disc every
+outcome, value and warning is the one the other sections give.
+
+1. **Usable master copy.** A copy of the master TOC at LSN 510, 520 or 530 is **usable** when
+   its 10 sectors can be read as one read, its first 8 bytes are `SACDMTOC`, and its version
+   major number is 0 or 1 (specification 2, 2.2 items 1 to 3). Nothing else is part of this
+   test. In particular, a copy whose area pointers or text are damaged is usable, and is read
+   as it stands.
+2. **Choice.** If the copy at LSN 510 is usable, a recovering reader MUST use it. Otherwise it
+   uses the copy at LSN 520 if that is usable, else the copy at LSN 530 if that is usable. All
+   ten sectors come from the chosen copy; copies are never combined.
+3. **Detection.** If no candidate of 1.4 matches at LSN 510, a recovering reader looks for the
+   signature at LSN 520 and then at LSN 530, trying the three formats in the order of 1.4 at
+   each. The first match gives the format of the image, and items 1 and 2 are applied in that
+   format.
+4. **Warning.** A reader that uses the copy at LSN 520 or 530 MUST warn `master-toc-copy-used`
+   with the LSN of that copy, once per image. `master-toc-copies-differ` is not reported for
+   that image (1.5.1 item 3).
+5. **No usable copy.** The image is rejected with the error the copy at LSN 510 gives without
+   this section.
+6. **Area TOCs.** The matching rule for TOC-1 and TOC-2 is specification 3, 3.2.1. A
+   recovering reader applies both rules.
+7. This section applies to image files. It does not change specification 6 (reading over the
+   network) or specification 9, which refuses to rewrite an image whose copies differ.
+
 ## 1.6 Limits
 
 | Item | Value |
@@ -114,5 +144,5 @@ these specifications.
 | Logical sector size | 2048 bytes |
 | Stored sector sizes | 2048, 2054, 2064 bytes |
 | LSN range | 0 to 2^32 - 1 (`u32`); only LSNs below `N` exist |
-| Master TOC position | LSN 510, 10 sectors |
+| Master TOC position | LSN 510, 10 sectors (copies at 520 and 530: 1.5.1, 1.5.3) |
 | Largest real disc | 4 173 824 sectors (dual-layer, 8.5 GB). A reader of image files MUST NOT rely on any upper bound on `N`. (A network client applies its own bound to the size a server reports, specification 6, 6.7.) |
