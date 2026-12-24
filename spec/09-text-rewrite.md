@@ -32,8 +32,9 @@ rewrite rather than guess, overwrite unrecognised data, or silently lose text.
    duplicate target, an unknown item index or item type, an area slot not yielding an area,
    or a track number outside `1` to `track count` (error `text-target-invalid`).
 5. A writer SHOULD separate **planning** (checking every rule of 9.2 to 9.8 and reporting
-   what would change, the limits, any refusal code, and the text channel counts, without
-   modifying the image) from **applying** the rewrite. Applying MUST NOT modify any byte
+   what would change, the limits, any refusal code, the sectors that would be written
+   (9.9 item 2) and the text channel counts, without modifying the image) from **applying**
+   the rewrite. Applying MUST NOT modify any byte
    unless every check passes.
 6. The two-byte-order and arithmetic rules of specification 0, 0.2 apply throughout: multi-byte
    integers are unsigned big-endian, and byte-position arithmetic MUST use at least 64 bits
@@ -152,12 +153,19 @@ preserved verbatim (9.5.3).
 
 ## 9.4 Pre-flight checks and differing copies
 
-Before computing any new layout, a writer MUST verify all of the following in order and
-refuse on the first failure (no bytes written):
+Before writing any byte, a writer MUST verify all of the following in order and refuse on the
+first failure (no bytes written). Items 1 to 8 concern the image and the targets, item 9 the
+characters, item 10 the sizes:
 
-1. **Readable image.** Read the image using specifications 1 to 3. If the image is rejected
+1. **Readable image.** Read the image using specifications 1 to 3, **without** the optional
+   recovery of 1.5.3 and 3.2.1: a writer that is also a recovering reader reads here, and
+   verifies in 9.9 item 5, as a reader that does not recover. If the image is rejected
    (`not-scarletbook`, `master-toc-truncated`, `master-toc-version-unsupported`,
-   `no-audio-areas`), refuse with the same error code.
+   `no-audio-areas`), refuse with the same error code. An image that only a recovering reader
+   accepts (for example one whose master TOC at LSN 510 is unusable) is therefore refused with
+   the error of that reader, and an area that only 3.2.1 would read (its TOC-1 has an invalid
+   signature) is a skipped area, so an edit that names its slot is refused with
+   `text-target-invalid` (item 3).
 2. **Sector format.** Check 9.2; refuse raw-2064 images with `sector-format-unsupported`.
 3. **Target validity.** Check every edit target as in 9.1 item 4; refuse with
    `text-target-invalid` if any target is invalid, duplicate, names an unused or skipped area
@@ -171,8 +179,11 @@ refuse on the first failure (no bytes written):
    - If any of the 20 480 bytes of copy 2 or copy 3 differs from the corresponding byte of
      copy 1 (including reserved bytes, manufacturer data, and text channels after the first),
      refuse with `toc-copies-differ`, identifying which copy differs.
+   - The refusal names **every** copy that fails: when copy 2 and copy 3 both differ or cannot
+     be read, both are named. Copy 1 is never named, because the other copies are compared
+     with it.
 5. **Area TOC copy consistency.** For each area slot that has at least one edit in the
-   request, with TOC size `T`, TOC-1 LSN `A`, and TOC-2 LSN `B`:
+   request (an **edited slot**), with TOC size `T`, TOC-1 LSN `A`, and TOC-2 LSN `B`:
    - If TOC-1 cannot be read in full (`T` sectors at `A`), refuse with `toc-copies-differ`,
      naming the slot and `toc1`.
    - If `B != 0`: if TOC-2 cannot be read in full (`T` sectors at `B`), refuse with
@@ -180,13 +191,51 @@ refuse on the first failure (no bytes written):
      TOC-2 differs from TOC-1, refuse with `toc-copies-differ`, naming the slot and both
      copies.
    - (If `B = 0`, the area has only TOC-1; no comparison is made and only TOC-1 is written.)
-6. **Overlap check.** The set of logical sector numbers that will be written (each modified
-   `SACDText`, area sector 0, or `SACDTTxt` sector, across all copies) MUST be disjoint from
-   every other logical structure referenced in the image (audio ranges of all readable areas,
-   other master TOC sectors, different sub-structures, and TOC copies of any area slot other
-   than the slot being edited), and no two distinct modified containers may map to the same
-   logical sector (for example when both area slots point to the same TOC LSN). If any such
-   overlap exists, refuse with `text-layout-unsupported`.
+   - The refusal names **every** copy that fails, of every edited slot: a copy that cannot be
+     read is named by itself (`toc1` or `toc2`, so both when both cannot be read), and two
+     copies that can be read and differ are both named.
+   - Item 4 never names copy 1 and this item names both copies of a pair that differ: the
+     difference is deliberate, because copy 1 is the reference of item 4 and neither copy of
+     an area is. A slot that yielded its area from TOC-2 because TOC-1 could not be read
+     (specification 3, 3.2 item 4) is still refused here, naming `toc1`.
+   - A slot without edits is **not** examined by this item. Its copies may differ or be
+     unreadable: that is no reason to refuse (see "Copies of an area that is not edited" below).
+6. **Overlap check.** Every sector to be written (9.9 item 2) belongs to one **structure**, the
+   master TOC copy or the area TOC copy it is stored in (9.3). The check compares it with the
+   following **ranges** of logical sectors, which are all the ranges there are:
+   - the three master TOC copies, LSN 510 to 519, 520 to 529 and 530 to 539;
+   - for **every used slot** (specification 3, 3.1 item 1), edited or not, whether it yielded
+     an area or a skipped area (whatever the reason): TOC-1, LSN `A` to `A + T - 1`, and, when
+     `B != 0`, TOC-2, LSN `B` to `B + T - 1`, with `T` as the master TOC gives it (also when
+     `T > 128`);
+   - for every area that the reader yields (not a skipped area), the audio range, LSN first
+     audio LSN to last audio LSN inclusive (specification 3, 3.3), also for an edited slot.
+
+   A track text edit in a slot that has no recorded `SACDTTxt` has no sector: this item skips
+   it, and item 7 refuses it afterwards. A disc text edit always has the sectors 511, 521
+   and 531 here. The check fails, and the writer refuses with `text-layout-unsupported`, if any of these
+   holds:
+   - (a) a sector to be written lies in any range other than the range of its own structure
+     (for example a master text sector inside a TOC range of a slot, or an area sector inside
+     a master TOC copy, inside the audio range of any area, or inside a TOC copy of any other
+     slot, **skipped or not**);
+   - (b) the same logical sector is to be written twice (for example when two edited slots point
+     at the same TOC LSN);
+   - (c) for an edited slot with `B != 0`, TOC-1 and TOC-2 share any sector, whether or not a
+     sector to be written lies in the shared part. This includes `B = A`, and a TOC-2 that
+     starts inside TOC-1 or the other way round.
+
+   Nothing else is checked. In particular:
+   - The ranges of a slot that is not edited may overlap each other; that alone does not refuse
+     a rewrite. They count only as ranges that a sector to be written must avoid.
+   - The other sub-structures of an area TOC (the track lists, `SACD_IGL`, `SACD_ACC`, the
+     other text channels) lie inside the range of their TOC copy. A sector to be written
+     holds only the structure whose signature items 7 and 8 checked (area TOC sector 0, or the
+     first `SACDTTxt`, which cannot be sector 0 because its signature is different), so it
+     cannot coincide with any of them.
+   - Track start LSNs outside the audio range of their area are a reader warning
+     (`track-lsn-outside-area`, specification 3, 3.9.2 item 3), not a reason to refuse: a text
+     rewrite neither reads nor writes any track position.
 7. **Container presence.**
    - If the request edits any disc text item, byte `[0, 8)` of LSN 511 MUST equal `SACDText`;
      otherwise refuse with `text-container-missing`.
@@ -210,11 +259,36 @@ refuse on the first failure (no bytes written):
      `SACDTTxt` sector at offset `2048` instead of `E`) MUST NOT cross `2048`: every item
      starts at `q` with `q + 2 <= 2048` and ends with a `0x00` byte strictly before `2048`.
      Any item list running past `2048` is refused with `text-layout-unsupported`.
+9. **Encoding.** Encode the new value of every edit as 9.7 says. If any character of any edited
+   value cannot be represented, refuse with `text-unrepresentable-character`, reporting every
+   such character of every edit (9.7.4). Nothing else is computed or reported then: no
+   container is packed and no `needed_bytes` is given, because a value that has no encoding has
+   no size.
+10. **Fit.** Pack every edited container (9.5) and check it against its limit (9.6). If any
+    does not fit, refuse with `text-does-not-fit`, reporting every container that does not fit
+    (9.6 item 4).
+
+When items 1 to 8 pass, a request in which both a character is unrepresentable (item 9) and a
+container would not fit (item 10) is refused with `text-unrepresentable-character` only. A
+writer MUST NOT size a value without its unrepresentable characters to report both: the
+caller fixes the characters first, and the sizes it then sees are those of the text that will
+be written. The refusals in 9.5.3 item 2 (more than 255 items) and 9.6 belong to item 10.
 
 **Why refuse differing copies.** A backup copy that differs from copy 1 may hold a prior
 version, a mastering correction, or corruption. Silently overwriting it would destroy data
 that the owner may want to inspect, and silently writing only one copy would leave the image
 inconsistent. Refusing and naming the differing copies is the only non-destructive rule.
+
+**Copies of an area that is not edited.** A slot without edits is never written (9.9 item 3),
+so a rewrite neither overwrites nor hides what its copies hold. Its copies may differ already
+(the reader reports `area-toc-copies-differ`, specification 3, 3.2 item 4) without any harm
+from the rewrite. Refusing every rewrite of an image because of an area that the request does
+not touch would make the disc's other text impossible to correct, and would protect nothing.
+This differs from the master TOC (item 4), which is checked for every rewrite because all
+areas are located through it. A writer therefore does not refuse for an unedited slot whose
+copies differ or cannot be read, and the verification of 9.9 item 5 asks only that such a slot
+is unchanged. A refusal of this kind is possible only in the checks above, before any byte
+is written: an image that passes 9.4 is never refused later because of its copies.
 
 ## 9.5 Packing, alignment, terminators, and offsets
 
@@ -332,7 +406,8 @@ grows the image file. Every modified container has a fixed byte capacity:
    `text-does-not-fit`, reporting for each overflowing container: the container identifier
    (`disc`, or `area` / `tracks` with its slot), `needed_bytes`, and `limit_bytes`.
 4. The writer MUST compute `needed_bytes` for all edited containers even if an earlier one
-   already overflows, so a planning report can list every container that does not fit.
+   already overflows, so a planning report can list every container that does not fit. This
+   is 9.4 item 10; it is reached only when every edited value has an encoding (9.4 item 9).
 5. **All-or-nothing.** If any container does not fit, no container in the request is written.
 
 *Example limit check.* A disc has `SACDText` with only two distinct items, album title and
@@ -419,7 +494,9 @@ Walk the input sequence of Unicode scalar values from index `i = 0` to `len - 1`
 If one or more characters in any edited value are unrepresentable, the writer MUST refuse
 the entire rewrite with error `text-unrepresentable-character`. It MUST NOT silently
 substitute `?`, U+FFFD, spaces, or transliterations. The refusal MUST report every offending
-character (target, zero-based scalar-value index, and code point).
+character (target, zero-based scalar-value index, and code point), of every edit. It is the
+check of 9.4 item 9, made before any container is packed or sized: when a container would also
+not fit, only this refusal is given (9.4, after item 10).
 
 ## 9.8 Text channels after the first
 
@@ -430,10 +507,15 @@ character (target, zero-based scalar-value index, and code point).
 2. Text channels after the first MUST be left **byte-for-byte unchanged**:
    - master TOC sectors 2 to 8 (LSN 512 to 518, 522 to 528, 532 to 538);
    - any second or subsequent `SACDTTxt` sector encountered in an area TOC chain.
-3. A writer's plan/report MUST report, for each edited container:
-   - the stored `text channel count` (master TOC offset 128; area TOC offset 80);
-   - the count of `SACDTTxt` sectors present in the area TOC chain (for track text edits).
+3. A writer's plan/report MUST report:
+   - the stored `text channel count` of the master TOC (offset 128), for every rewrite;
+   - for **every edited slot**, whatever its edits are (area text, track text, or both): the
+     stored `text channel count` of its area TOC (offset 80), and the number of sectors with
+     the signature `SACDTTxt` that the walk of specification 3, 3.7.0 meets (the first, which
+     is the one written, and the later ones, which are ignored), which is 0 when there is none.
    This lets the caller inform the user when additional languages exist and were not updated.
+   The report SHOULD also carry the warnings of the read of the image (specification 7, 7.7),
+   in particular `area-toc-copies-differ` for a slot that is not edited.
 
 ## 9.9 Consistency, other fields, and verification
 
@@ -443,7 +525,11 @@ character (target, zero-based scalar-value index, and code point).
    and all sub-structure chain positions remain unchanged.
 2. **Identical copies.** After packing a container, the exact same 2048-byte logical sector
    data is written to every copy listed in 9.3 (all 3 master TOC copies; both TOC-1 and TOC-2
-   when `B != 0`).
+   when `B != 0`). A container is **edited** if the request has at least one edit that targets
+   it, even one whose new value equals the stored value. Every copy of every edited container
+   is written, whether or not the repacked bytes differ from the stored bytes, and no other
+   sector is written. The sectors written in this way are the sectors that the plan reports and
+   that the corpus lists as `changed_lsns` (ascending, each once).
 3. **All other bytes untouched.** Every byte in the image file outside the modified logical
    sectors' `[k x P + D, k x P + D + 2048)` ranges MUST remain byte-for-byte identical to the
    input image. In particular, all audio sectors, all non-data framing bytes (`[0, 6)` in
@@ -458,7 +544,17 @@ character (target, zero-based scalar-value index, and code point).
    - the image still opens without rejection and lists the same areas and tracks;
    - every edited item reads back equal (code point for code point) to its requested value
      (or absent if removed);
-   - every master and area TOC copy remains byte-for-byte identical.
+   - the three master TOC copies are byte-for-byte identical;
+   - for every edited slot, TOC-1 and TOC-2 (when `B != 0`) are byte-for-byte identical;
+   - every other sector of the image, and so every copy of a slot that is not edited, is
+     byte-for-byte what it was in the input (item 3). Copies of a slot that is not edited that
+     differed in the input differ in the same way; this is not a failure.
+
+   The read of this item follows 9.4 item 1 (no recovery). A failed verification shows a fault
+   of the writer, not a property of the input: every property of the input that makes a rewrite
+   refuse is checked by 9.4 before any byte is written. A writer that fails the verification
+   MUST discard the rewritten image (item 4) and report an internal error; this is not one
+   of the refusal codes of 9.10.
 
 ## 9.10 Summary of refusal codes and limits
 
@@ -468,12 +564,12 @@ appear in the reader warning sets of specification 7, 7.7.
 | Code | Condition | Section |
 |---|---|---|
 | `sector-format-unsupported` | image uses raw-2064 stored sectors | 9.2 |
-| `toc-copies-differ` | a master TOC copy (510/520/530) or an edited area's TOC-1/TOC-2 is unreadable or differs byte-for-byte | 9.4 items 4 to 5 |
+| `toc-copies-differ` | a master TOC copy (520/530) or the TOC-1/TOC-2 of an edited area is unreadable or differs byte-for-byte; the copies of an area that is not edited do not matter | 9.4 items 4 to 5 |
 | `text-target-invalid` | unknown field/type, duplicate target, unused/skipped area slot, or track out of range | 9.1 item 4 |
 | `text-container-missing` | `SACDText` absent for a disc text edit, or `SACDTTxt` absent for a track text edit | 9.4 item 7 |
-| `text-layout-unsupported` | existing offset out of storage range, unterminated string, non-zero bytes in reserved gap region, item list crossing sector end, or overlapping modified sectors | 9.4 items 6 and 8 |
-| `text-unrepresentable-character` | control code point `< U+0020`, `>= U+0080` for set 1, or code point(s) absent from the container's character set | 9.7 |
-| `text-does-not-fit` | repacked aligned size exceeds `limit_bytes` (or a track text list exceeds 255 items) | 9.5.3 item 2, 9.6 |
+| `text-layout-unsupported` | existing offset out of storage range, unterminated string, non-zero bytes in reserved gap region, item list crossing sector end, a sector to be written inside another structure's range, a sector written twice, or TOC-1 and TOC-2 of an edited slot sharing a sector | 9.4 items 6 and 8 |
+| `text-unrepresentable-character` | control code point `< U+0020`, `>= U+0080` for set 1, or code point(s) absent from the container's character set; refused before any size is computed | 9.4 item 9, 9.7 |
+| `text-does-not-fit` | repacked aligned size exceeds `limit_bytes` (or a track text list exceeds 255 items) | 9.4 item 10, 9.5.3 item 2, 9.6 |
 
 | Container | Storage range | Limit | Max items |
 |---|---|---|---|

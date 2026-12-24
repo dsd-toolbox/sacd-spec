@@ -155,7 +155,10 @@ outcome, value and warning is the one the other sections give.
 6. **Area TOCs.** The matching rule for TOC-1 and TOC-2 is specification 3, 3.2.1. A
    recovering reader applies both rules.
 7. This section applies to image files. It does not change specification 6 (reading over the
-   network) or specification 9, which refuses to rewrite an image whose copies differ.
+   network). Specification 9 does not use it: a rewrite reads the image as a reader that does
+   not recover (specification 9, 9.4 item 1), and refuses an image whose master TOC copies
+   differ, or whose copies of an area to be edited differ (9.4 items 4 and 5). The copies of
+   an area that is not edited do not matter to a rewrite.
 
 ## 1.6 Limits
 
