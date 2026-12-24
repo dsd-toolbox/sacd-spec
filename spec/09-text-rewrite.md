@@ -23,7 +23,8 @@ rewrite rather than guess, overwrite unrecognised data, or silently lose text.
 2. Fixed text fields (album and disc catalogue numbers, ISRCs), locales, genre entries, dates,
    album set fields, timecodes, LSNs, flags, `SACD_Man`, `SACD_IGL`, `SACD_ACC`, `SACDTRL1`,
    `SACDTRL2`, text channels after the first, and all audio sectors MUST NOT be modified.
-3. A **rewrite request** is a finite list of **edits**. Each edit names:
+3. A **rewrite request** is a finite list of **edits**; an empty list is valid, passes 9.4 and
+   writes no sector. Each edit names:
    - its **target**: a container and item — either `(disc, item index 0..15)`,
      `(area, slot, item index 0..3)`, or `(track, slot, track number, item type)`;
    - its **new value**: a sequence of Unicode scalar values (specification 0, 0.7). An empty
@@ -570,6 +571,12 @@ appear in the reader warning sets of specification 7, 7.7.
 | `text-layout-unsupported` | existing offset out of storage range, unterminated string, non-zero bytes in reserved gap region, item list crossing sector end, a sector to be written inside another structure's range, a sector written twice, or TOC-1 and TOC-2 of an edited slot sharing a sector | 9.4 items 6 and 8 |
 | `text-unrepresentable-character` | control code point `< U+0020`, `>= U+0080` for set 1, or code point(s) absent from the container's character set; refused before any size is computed | 9.4 item 9, 9.7 |
 | `text-does-not-fit` | repacked aligned size exceeds `limit_bytes` (or a track text list exceeds 255 items) | 9.4 item 10, 9.5.3 item 2, 9.6 |
+
+Names used in reports (and by the corpus manifest): slots are `2ch` and `mch`; master copies
+are `master-copy-2` and `master-copy-3`; area copies are `<slot>:toc1` and `<slot>:toc2`, for
+example `2ch:toc1`; containers are `disc`, `area:<slot>` and `tracks:<slot>`. Lists in a
+report (copies, overflows, unrepresentable characters) are ordered master first, then slot
+`2ch`, then `mch`, and within a container by item index, then character index.
 
 | Container | Storage range | Limit | Max items |
 |---|---|---|---|

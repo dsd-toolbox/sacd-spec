@@ -306,8 +306,12 @@ There are 24 cases: 8 **valid** (`outcome: "ok"`) and 16 **malformed** (`outcome
 19 cases reuse existing synthetic images in `images/`; 5 cases add new synthetic images
 (`rewrite-multichannel-text.iso`, `rewrite-master-copies-differ.iso`,
 `rewrite-master-copies-both-differ.iso`, `rewrite-overlap-toc2-is-toc1.iso` and
-`rewrite-overlap-skipped-slot.iso`). The last three are an existing image with bytes of its master
-TOC (all three copies, or copy 3 only) set to the values the case names.
+`rewrite-overlap-skipped-slot.iso`). The last three are existing images with bytes changed:
+copy 3 of the master TOC of `rewrite-master-copies-differ` has one byte changed so that it
+differs from both others; in all three master TOC copies of `full-text`, the TOC-2 LSN of the
+2-channel slot is set to its TOC-1 LSN (first of the two) or the multichannel slot is set to
+TOC-1 LSN 541, size 1, no TOC-2 (second). Cases that need an unreadable copy cannot be stored
+in an image and are not in the corpus.
 
 Each case object has `id`, `category`, `origin` (`existing` for reused corpus images or
 `new` for images added for specification 9), `purpose`, `input`, `input_sha256`,

@@ -157,8 +157,8 @@ outcome, value and warning is the one the other sections give.
 7. This section applies to image files. It does not change specification 6 (reading over the
    network). Specification 9 does not use it: a rewrite reads the image as a reader that does
    not recover (specification 9, 9.4 item 1), and refuses an image whose master TOC copies
-   differ, or whose copies of an area to be edited differ (9.4 items 4 and 5). The copies of
-   an area that is not edited do not matter to a rewrite.
+   differ, or whose copies of an area to be edited differ (9.4 items 4 and 5). Whether the
+   copies of an area that is not edited are equal does not matter to a rewrite.
 
 ## 1.6 Limits
 
