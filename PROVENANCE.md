@@ -247,6 +247,14 @@ differing copies, refusing raw-2064, refusing unrepresentable characters and con
 below `U+0020`, preserving text channels after the first byte-for-byte, fixed storage limits,
 deduplication, and 4-byte alignment) were decided for this specification.
 
+Answers to issues #59 and #60 (9.4 items 1, 4 to 6, 9 and 10, 9.6 to 9.9, and specification 1,
+1.5.3 item 7): the questions of the implementer of `scarletbook-rs#526`, as the two issues quote
+them, were the only addition to the sources above (no `scarletbook-rs` code was read). Consulted:
+specifications 0 to 3, 7 and 9 of this repository and the corpus images named by the cases. No
+external source: the order of the refusals, the ranges of the overlap check, the copies compared
+after a rewrite and the contents of the report are rules of this specification, decided here;
+the reasons are in the text.
+
 ### corpus/
 
 - Images: built with P-GEN (its disc builder, its raw-layout re-packer and its 95-image
@@ -303,6 +311,15 @@ deduplication, and 4-byte alignment) were decided for this specification.
   and the normative tables in `spec/charsets/`, and cross-checked by decoding every rewritten
   image's edited items and verifying all bytes outside modified logical sectors remained
   identical. The generator and checker scripts are kept outside this repository.
+- Seven cases added in answer to issues #59 and #60 (24 cases in all), from
+  `rewrite-unedited-area-copies-differ` to `rewrite-recovered-slot-is-skipped`: 4 reuse existing
+  images (`area-toc1-toc2-differ`, `charset-1`, `recovery-master-version`,
+  `master-toc1-garbage-toc2-ok`) and 3 are new images, each an existing image (`full-text`, or
+  `rewrite-master-copies-differ`) with bytes of its master TOC set as the case's purpose says.
+  The expected values of the one valid case were computed by a standalone checker written from
+  specification 9, which first reproduced the hashes and refusals of the existing cases that it
+  covers, and confirmed that every sector outside the written ones is unchanged. The refusals
+  were decided from the text. The scripts are kept outside this repository.
 
 ### benchmarks/README.md
 

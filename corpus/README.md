@@ -302,9 +302,16 @@ of the warning.
 (rewriting descriptive text in place). It is kept separate from `manifest.json` so existing
 reader conformance checks are unaffected.
 
-There are 17 cases: 7 **valid** (`outcome: "ok"`) and 10 **malformed** (`outcome: "refuse"`).
-15 cases reuse existing synthetic images in `images/`; 2 cases add new synthetic images
-(`rewrite-multichannel-text.iso` and `rewrite-master-copies-differ.iso`).
+There are 24 cases: 8 **valid** (`outcome: "ok"`) and 16 **malformed** (`outcome: "refuse"`).
+19 cases reuse existing synthetic images in `images/`; 5 cases add new synthetic images
+(`rewrite-multichannel-text.iso`, `rewrite-master-copies-differ.iso`,
+`rewrite-master-copies-both-differ.iso`, `rewrite-overlap-toc2-is-toc1.iso` and
+`rewrite-overlap-skipped-slot.iso`). The last three are existing images with bytes changed:
+copy 3 of the master TOC of `rewrite-master-copies-differ` has one byte changed so that it
+differs from both others; in all three master TOC copies of `full-text`, the TOC-2 LSN of the
+2-channel slot is set to its TOC-1 LSN (first of the two) or the multichannel slot is set to
+TOC-1 LSN 541, size 1, no TOC-2 (second). Cases that need an unreadable copy cannot be stored
+in an image and are not in the corpus.
 
 Each case object has `id`, `category`, `origin` (`existing` for reused corpus images or
 `new` for images added for specification 9), `purpose`, `input`, `input_sha256`,
@@ -315,12 +322,12 @@ where applicable), and `expected`:
 |---|---|
 | `outcome` | `ok` or `refuse` |
 | `error` | null for `ok`; writer refusal code (specification 9, 9.10) for `refuse` |
-| `changed_lsns` | for `ok`, sorted list of logical sector numbers written |
+| `changed_lsns` | for `ok`, sorted list of the logical sector numbers written: every copy of every edited container, whether or not its bytes change (specification 9, 9.9 item 2) |
 | `output_sha256` | for `ok`, SHA-256 (lower-case hex) of the complete rewritten image |
-| `report` | for `ok`, `sector_size`, `master_text_channel_count`, and per edited area slot `text_channel_count` and `sacdttxt_sector_count` |
+| `report` | for `ok`, `sector_size`, `master_text_channel_count`, and for every edited area slot (whatever its edits) `text_channel_count` and `sacdttxt_sector_count`; a slot without edits is not listed (specification 9, 9.8 item 3) |
 | `overflows` | for `text-does-not-fit`, list of `{container, needed_bytes, limit_bytes}` |
 | `unrepresentable` | for `text-unrepresentable-character`, list of offending scalar values with target, zero-based `index`, and `code_point` |
-| `differing_copies` | for `toc-copies-differ`, list naming which copies differ or cannot be read |
+| `differing_copies` | for `toc-copies-differ`, list naming every copy that differs or cannot be read (specification 9, 9.4 items 4 and 5) |
 
 ## See also
 
